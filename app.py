@@ -22,6 +22,7 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import LinearSVC
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neural_network import MLPClassifier
 
 from sklearn.metrics import (
     accuracy_score,
@@ -89,7 +90,8 @@ MODEL_NAMES = [
     "Decision Tree",
     "Random Forest",
     "Support Vector Machine (SVM)",
-    "K-Nearest Neighbors (KNN)"
+    "K-Nearest Neighbors (KNN)",
+    "Artificial Neural Network (ANN)"
 ]
 
 MISSING_ZERO_COLUMNS = [
@@ -349,6 +351,23 @@ def build_models():
                 weights="distance",
                 n_jobs=-1
             ))
+        ]),
+
+        "Artificial Neural Network (ANN)": Pipeline([
+            ("preprocessor", create_preprocessor()),
+            ("classifier", MLPClassifier(
+                hidden_layer_sizes=(64, 32),
+                activation="relu",
+                solver="adam",
+                alpha=0.0001,
+                batch_size=256,
+                learning_rate_init=0.001,
+                max_iter=100,
+                early_stopping=True,
+                validation_fraction=0.1,
+                n_iter_no_change=10,
+                random_state=42
+            ))
         ])
     }
 
@@ -361,8 +380,12 @@ def build_models():
 
 def train_model(model_name, model, X_train, y_train):
 
-    # KNN uses a smaller training sample to reduce memory use.
-    if model_name == "K-Nearest Neighbors (KNN)":
+    # KNN and ANN use a bounded sample to reduce memory use
+    # on the large synthetic dataset.
+    if model_name in [
+        "K-Nearest Neighbors (KNN)",
+        "Artificial Neural Network (ANN)"
+    ]:
 
         sample_size = min(20000, len(X_train))
 
@@ -433,6 +456,10 @@ if "comparison" not in st.session_state:
 
 if "trained_models" not in st.session_state:
     st.session_state.trained_models = {}
+
+# Stores ROC coordinates for all five models after comparison.
+if "roc_results" not in st.session_state:
+    st.session_state.roc_results = {}
 
 if "active_region" not in st.session_state:
     st.session_state.active_region = None
@@ -554,6 +581,7 @@ if st.session_state.active_region != selected_region:
     st.session_state.selected_result = None
     st.session_state.comparison = None
     st.session_state.trained_models = {}
+    st.session_state.roc_results = {}
 
     st.session_state.active_region = selected_region
 
@@ -563,6 +591,10 @@ if st.session_state.active_region != selected_region:
 # =========================================================
 
 if run_selected:
+
+    st.session_state.comparison = None
+    st.session_state.trained_models = {}
+    st.session_state.roc_results = {}
 
     with st.spinner(
         f"Training {selected_name} for {selected_region}..."
@@ -642,6 +674,7 @@ if compare_all:
 
     result_rows = []
     all_trained_models = {}
+    all_roc_results = {}
 
     progress = st.progress(0)
 
@@ -667,6 +700,18 @@ if compare_all:
                         y_test
                     )
                 )
+
+                # Calculate ROC coordinates for this model.
+                model_fpr, model_tpr, _ = roc_curve(
+                    y_test,
+                    probabilities
+                )
+
+                all_roc_results[name] = {
+                    "fpr": model_fpr,
+                    "tpr": model_tpr,
+                    "auc": roc_auc_score(y_test, probabilities)
+                }
 
                 row = {
                     "Region": selected_region,
@@ -716,6 +761,7 @@ if compare_all:
 
         st.session_state.comparison = comparison
         st.session_state.trained_models = all_trained_models
+        st.session_state.roc_results = all_roc_results
 
         selected_model = all_trained_models[selected_name]
 
@@ -919,6 +965,54 @@ if st.session_state.comparison is not None:
     st.bar_chart(
         comparison.set_index("Algorithm")["ROC-AUC"]
     )
+
+    # ROC curves for all five models on the same held-out test set.
+    st.divider()
+    st.subheader("📈 ROC Curve Comparison - All Five Models")
+
+    if st.session_state.roc_results:
+        fig_all_roc, ax_all_roc = plt.subplots(figsize=(10, 7))
+
+        for model_name, roc_data in st.session_state.roc_results.items():
+            ax_all_roc.plot(
+                roc_data["fpr"],
+                roc_data["tpr"],
+                linewidth=2,
+                label=f"{model_name} (AUC = {roc_data['auc']:.3f})"
+            )
+
+        ax_all_roc.plot(
+            [0, 1],
+            [0, 1],
+            linestyle="--",
+            linewidth=2,
+            label="Random classifier (AUC = 0.500)"
+        )
+
+        ax_all_roc.set_xlim(0, 1)
+        ax_all_roc.set_ylim(0, 1.02)
+        ax_all_roc.set_xlabel("False Positive Rate")
+        ax_all_roc.set_ylabel("True Positive Rate")
+        ax_all_roc.set_title(
+            f"ROC Curve Comparison - {selected_region}"
+        )
+        ax_all_roc.legend(loc="lower right")
+        ax_all_roc.grid(alpha=0.3)
+
+        fig_all_roc.tight_layout()
+        st.pyplot(fig_all_roc)
+        plt.close(fig_all_roc)
+
+        st.caption(
+            "All five ROC curves use the same held-out test records "
+            "for the selected region. AUC values summarize discrimination "
+            "in this experimental synthetic dataset."
+        )
+    else:
+        st.info(
+            "Click 'Compare All Models' to generate ROC curves "
+            "for all five algorithms."
+        )
 
 
 # =========================================================
@@ -1617,6 +1711,7 @@ to a synthetic Ethiopian diabetes research dataset.
 - Random Forest
 - Support Vector Machine (SVM)
 - K-Nearest Neighbors (KNN)
+- Artificial Neural Network (ANN)
 
 **Main technologies:**
 
