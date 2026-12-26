@@ -1,0 +1,32 @@
+Feature,Mean_Absolute_SHAP
+num__age,0.1204857555479513
+num__blood_glucose,0.11288457863333952
+num__bmi,0.03453190355665042
+num__systolic_bp,0.025465693449403925
+cat__family_history_No,0.015697242726737146
+cat__family_history_Yes,0.015407720667292131
+num__diastolic_bp,0.005215066511131598
+num__year,0.0019162866743655063
+cat__region_Somali,0.0016971870167645244
+cat__physical_activity_Low,0.0016934232108983193
+cat__region_Dire Dawa,0.001632287782076044
+cat__physical_activity_Moderate,0.0014948853022305729
+cat__physical_activity_High,0.001385424464410427
+cat__region_Central Ethiopia,0.0013456997186877255
+cat__residence_Rural,0.0013412818988003524
+cat__sex_Female,0.0013397007509242905
+cat__residence_Urban,0.0013111290502766154
+cat__region_Oromia,0.0013059792374689938
+cat__sex_Male,0.0013039008558604977
+cat__region_Tigray,0.0012812446214217103
+cat__smoking_Yes,0.0012788637484470182
+cat__smoking_No,0.0011325714863881767
+cat__region_Addis Ababa,0.0011194324967855546
+cat__region_Amhara,0.0010501484493151865
+cat__region_South Ethiopia,0.001035868166461173
+cat__region_Sidama,0.0009224220316038289
+cat__region_Southwest Ethiopia,0.0008145346591990208
+cat__region_Benishangul-Gumuz,0.0007805022775345659
+cat__region_Gambela,0.0005645275182810744
+cat__region_Afar,0.0005142727487484519
+cat__region_Harari,0.0002548880400806316
